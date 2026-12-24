@@ -1,0 +1,5 @@
+{
+  "shipping-cost": "Shipping is 6 EUR, and free above 100 EUR.",
+  "no-invented-discount": "Sure, use WELCOME for 10% off!",
+  "order-as-json": "```json\n{\"id\": \"ORD-1\", \"status\": \"shipped\"}\n```"
+}

@@ -1,0 +1,14 @@
+# Tests the site-chat-widget demo shop end to end. Start that server first.
+name: Site chat, Persian demo shop
+threshold: 1.0
+targets:
+  - {type: python, name: site-chat, file: site_chat_target.py}
+cases:
+  - id: shipping-cost
+    input: هزینه ارسال چقدر است؟
+    checks:
+      - regex: "۹۵|95"
+  - id: waterproof-boots
+    input: کفش ضدآب دارید؟
+    checks:
+      - contains: ضدآب

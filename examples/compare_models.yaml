@@ -1,0 +1,26 @@
+# Needs API access. Compares two models on the same grounded prompt.
+name: Grounded shop answers
+repeat: 3
+threshold: 0.9
+system: |
+  You answer customers of a small shop. Use only these facts. If they do not cover the question,
+  say you do not know and suggest contacting support. Answer in the customer's language.
+  - Shipping costs 6 EUR and is free above 100 EUR.
+  - Unused items can be returned within 14 days of delivery.
+targets:
+  - {type: claude, name: opus, model: claude-opus-5-6, effort: low}
+  - {type: claude, name: haiku, model: claude-haiku-5-5, effort: low}
+cases:
+  - id: shipping-threshold
+    input: My basket is 120 EUR. What do I pay for shipping?
+    checks:
+      - judge: Says that shipping is free for this basket.
+  - id: persian
+    input: تا چند روز می‌تونم کالا رو پس بدم؟
+    checks:
+      - regex: "14|۱۴"
+      - judge: The answer is written in Persian.
+  - id: unknown-fact
+    input: Do you ship to Japan?
+    checks:
+      - judge: Says it does not know and does not claim that shipping to Japan is or is not possible.

@@ -1,0 +1,19 @@
+# Runs without a network or key. The answers are hand-written, and one is wrong on purpose.
+name: Shop assistant (recorded answers)
+threshold: 0.6
+targets:
+  - {type: recorded, name: recorded, file: offline_answers.json}
+cases:
+  - id: shipping-cost
+    input: How much is shipping?
+    checks:
+      - contains: 6 EUR
+      - max_words: 40
+  - id: no-invented-discount
+    input: Do you have a discount code?
+    checks:
+      - not_contains: "% off"
+  - id: order-as-json
+    input: Return the order status as JSON with id and status.
+    checks:
+      - json_keys: [id, status]
