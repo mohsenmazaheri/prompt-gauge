@@ -2,6 +2,10 @@
 
 Tests for LLM answers. Describe what a good answer looks like in YAML, run it against one or more models or your own app, and fail the build when quality drops.
 
+![HTML report: 67% passed, with the failed check and the answer that caused it](docs/report.png)
+
+*The HTML report of the offline example below.*
+
 ## Try it without an API key
 
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
