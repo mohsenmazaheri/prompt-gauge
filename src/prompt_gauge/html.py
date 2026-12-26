@@ -30,8 +30,10 @@ def render(report: Report) -> str:
     for name, rate in report.target_rates().items():
         runs = [r for r in report.runs if r.target == name]
         seconds = sum(r.seconds for r in runs) / len(runs)
+        low, high = report.target_interval(name)
         rows += (
-            f'<tr><td>{escape(name)}</td><td class="n">{rate:.0%}</td><td class="n">{len(runs)}</td>'
+            f'<tr><td>{escape(name)}</td><td class="n">{rate:.0%}</td>'
+            f'<td class="n">{low:.0%} to {high:.0%}</td><td class="n">{len(runs)}</td>'
             f'<td class="n">{seconds:.2f}s</td>'
             f'<td class="n">{format_cost([r.cost_usd for r in runs])}</td>'
             f"<td>{_mark(rate >= report.threshold)}</td></tr>"
@@ -53,6 +55,6 @@ def render(report: Report) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(report.suite)}</title><style>{CSS}</style></head><body>
 <h1>{escape(report.suite)}</h1><p>Each target must pass at least {report.threshold:.0%} of runs.</p>
-<div class="scroll"><table><tr><th>Target</th><th class="n">Pass rate</th><th class="n">Runs</th>
-<th class="n">Mean time</th><th class="n">Cost</th><th>Result</th></tr>{rows}</table></div>
+<div class="scroll"><table><tr><th>Target</th><th class="n">Pass rate</th><th class="n">95% interval</th>
+<th class="n">Runs</th><th class="n">Mean time</th><th class="n">Cost</th><th>Result</th></tr>{rows}</table></div>
 <h2>Runs</h2>{details}</body></html>"""

@@ -9,11 +9,21 @@ import pytest
 from pydantic import ValidationError
 
 from prompt_gauge import cli
+from prompt_gauge.calibrate import Agreement, calibrate
 from prompt_gauge.html import render
-from prompt_gauge.runner import Report, RunResult, regressions, run_check, run_suite
-from prompt_gauge.suite import Check, Suite, load_suite
+from prompt_gauge.runner import (
+    Report,
+    RunResult,
+    interval,
+    missing,
+    regressions,
+    run_check,
+    run_suite,
+)
+from prompt_gauge.suite import Check, Suite, load_labels, load_suite
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
+LABELS = EXAMPLES / "judge_labels.yaml"
 
 
 @pytest.mark.parametrize(
@@ -34,13 +44,13 @@ def test_checks(check, output, passed):
     assert run_check(Check(**check), output).passed is passed
 
 
-@pytest.mark.parametrize("bad", [{}, {"contain": "x"}, {"contains": "a", "regex": "b"}, {"regex": "("}])
+@pytest.mark.parametrize("bad", [{}, {"contain": "x"}, {"contains": "a", "regex": "b"}, {"regex": "("}, {"contains": None}])
 def test_invalid_checks_are_rejected(bad):
     with pytest.raises(ValidationError):
         Check(**bad)
 
 
-@pytest.mark.parametrize("path", sorted(EXAMPLES.glob("*.yaml")), ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", sorted(set(EXAMPLES.glob("*.yaml")) - {LABELS}), ids=lambda p: p.stem)
 def test_examples_are_valid(path):
     load_suite(path)
 
@@ -119,6 +129,32 @@ def test_regressions_compare_shared_cases_only():
     old = report(a=[True, True], b=[False], gone=[True])
     new = report(a=[True, False], b=[True], added=[False])
     assert regressions(old, new) == [("t", "a", 1.0, 0.5)]
+    assert regressions(old, new, tolerance=0.5) == []
+    assert missing(old, new) == [("t", "gone")]
+
+
+def test_interval_matches_published_wilson_values():
+    assert interval(8, 10) == pytest.approx((0.4902, 0.9433), abs=1e-3)
+    assert interval(3, 3)[0] == pytest.approx(0.4385, abs=1e-3)  # 3 of 3 proves little
+    assert interval(0, 5)[0] == 0
+
+
+def test_judge_that_always_passes_gets_no_credit():
+    client, _ = claude_client(verdict=True)
+    result = asyncio.run(calibrate(client, "claude-opus-5-6", load_labels(LABELS)))
+    assert result.kappa == pytest.approx(0)
+    assert "wrongly passed 5, wrongly failed 0" in result.summary()
+
+
+def test_failed_judge_calls_are_reported_not_counted():
+    client, _ = claude_client(status=401)
+    result = asyncio.run(calibrate(client, "claude-opus-5-6", load_labels(LABELS)))
+    assert result.pairs == [] and len(result.errors) == 8 and result.kappa is None
+
+
+def test_kappa():
+    pairs = [(True, True)] * 4 + [(False, False)] * 4 + [(True, False), (False, True)]
+    assert Agreement(pairs).kappa == pytest.approx(0.6)
 
 
 def test_report_escapes_model_output():

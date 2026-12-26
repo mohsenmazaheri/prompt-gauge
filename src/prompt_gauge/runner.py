@@ -3,6 +3,7 @@
 import asyncio
 import importlib.util
 import json
+import math
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -47,6 +48,10 @@ class Report(BaseModel):
             groups.setdefault((run.target, run.case), []).append(run.passed)
         return {key: sum(values) / len(values) for key, values in groups.items()}
 
+    def target_interval(self, name: str) -> tuple[float, float]:
+        runs = [r.passed for r in self.runs if r.target == name]
+        return interval(sum(runs), len(runs))
+
     def target_rates(self) -> dict[str, float]:
         groups: dict[str, list[bool]] = {}
         for run in self.runs:
@@ -54,10 +59,31 @@ class Report(BaseModel):
         return {name: sum(values) / len(values) for name, values in groups.items()}
 
 
-def regressions(baseline: Report, current: Report) -> list[tuple[str, str, float, float]]:
-    """Cases in both runs whose pass rate dropped."""
+def interval(passed: int, total: int) -> tuple[float, float]:
+    """95% Wilson score interval: how far the true pass rate could be from the measured one."""
+    z, rate = 1.96, passed / total
+    middle = rate + z * z / (2 * total)
+    margin = z * math.sqrt(rate * (1 - rate) / total + z * z / (4 * total * total))
+    scale = 1 + z * z / total
+    return max(0.0, (middle - margin) / scale), min(1.0, (middle + margin) / scale)
+
+
+def regressions(
+    baseline: Report, current: Report, tolerance: float = 0.0
+) -> list[tuple[str, str, float, float]]:
+    """Cases in both runs whose pass rate dropped by more than the tolerance."""
     old, new = baseline.rates(), current.rates()
-    return [(*key, old[key], new[key]) for key in new if key in old and new[key] < old[key]]
+    return [
+        (*key, old[key], new[key])
+        for key in new
+        if key in old and old[key] - new[key] > tolerance + 1e-9
+    ]
+
+
+def missing(baseline: Report, current: Report) -> list[tuple[str, str]]:
+    """Cases that disappeared. Deleting a failing case must not look like an improvement."""
+    new = current.rates()
+    return [key for key in baseline.rates() if key not in new]
 
 
 def _parse_json(text: str):

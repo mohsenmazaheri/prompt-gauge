@@ -18,6 +18,8 @@ def answer(question: str) -> str:
                 continue
             event = json.loads(line[6:])
             if event["type"] == "error":
-                raise RuntimeError(event["message"])
+                raise RuntimeError(event.get("message") or event.get("code"))
+            if event["type"] == "clear":  # local-shop-chat: what came so far was not the answer
+                text = ""
             text += event.get("text", "")
     return text

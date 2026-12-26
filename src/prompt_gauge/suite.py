@@ -53,8 +53,8 @@ class Check(Strict):
 
     @model_validator(mode="after")
     def _exactly_one(self):
-        if len(self.model_fields_set) != 1:
-            raise ValueError("each check needs exactly one key")
+        if len(self.model_fields_set) != 1 or None in self.model_dump(exclude_unset=True).values():
+            raise ValueError("each check needs exactly one key with a value")
         return self
 
     @field_validator("regex")
@@ -94,6 +94,23 @@ class Suite(Strict):
             if len(set(names)) != len(names):
                 raise ValueError(f"duplicate {kind}")
         return self
+
+
+class Label(Strict):
+    """One answer that a person has graded, to test the judge itself."""
+
+    question: str
+    answer: str
+    requirement: str
+    passed: bool
+
+
+class Labels(Strict):
+    labels: Annotated[list[Label], Field(min_length=1)]
+
+
+def load_labels(path: Path) -> list[Label]:
+    return Labels.model_validate(yaml.safe_load(path.read_text(encoding="utf-8"))).labels
 
 
 def load_suite(path: Path) -> Suite:
