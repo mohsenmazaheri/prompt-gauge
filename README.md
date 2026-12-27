@@ -2,9 +2,9 @@
 
 Tests for LLM answers. Describe what a good answer looks like in YAML, run it against one or more models or your own app, and fail the build when quality drops.
 
-![HTML report: 67% passed, with the failed check and the answer that caused it](docs/report.png)
+![A case in YAML, the answer "Sure, use WELCOME for 10% off!", the failed check, and exit code 1 because the case passed before](docs/overview.png)
 
-*The HTML report of the offline example below.*
+*A shop assistant invents a discount code. The case passed in the baseline, so the build stops.*
 
 ## Try it without an API key
 
@@ -20,7 +20,11 @@ ok    recorded: 67% passed (95% interval 21% to 94%, 3 runs), cost $0.0000
       recorded / no-invented-discount: not_contains: % off
 ```
 
-The recorded answers are hand-written and one is wrong on purpose. To compare two real models:
+The recorded answers are hand-written and one is wrong on purpose, so the `FAIL` in this report is expected:
+
+![HTML report: 67% passed, with the failed check and the answer that caused it](docs/report.png)
+
+To compare two real models:
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -67,6 +71,10 @@ The first run showed 97%. Reading the failed answer showed that the check was wr
 ```bash
 uv run prompt-gauge suite.yaml --out new.json --baseline main.json
 ```
+
+![Terminal: the pass rate is above the threshold, but one case fell from 100% to 0%, so the exit code is 1](docs/regression.png)
+
+*The offline example against a baseline in which the discount answer was correct. 67% is above this suite's 60% threshold, but the regression still fails the build.*
 
 The exit code is 0 for a pass, 1 for a result below the threshold, a regression or a case missing from the baseline, and 2 for invalid input. With `repeat: 3`, one unlucky answer is a drop of 33 points; `--tolerance 0.34` lets that pass.
 
